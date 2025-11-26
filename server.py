@@ -1,13 +1,17 @@
 from __future__ import annotations
 
 from dataclasses import asdict
+from pathlib import Path
 from typing import Any, Dict
 
-from flask import Flask, jsonify, request, send_from_directory
+from flask import Flask, abort, jsonify, request, send_from_directory
 
 from exchange_system import Exchange, OrderSide
 
-app = Flask(__name__, static_folder="frontend", static_url_path="")
+BASE_DIR = Path(__file__).resolve().parent
+FRONTEND_DIST = BASE_DIR / "frontend" / "dist"
+
+app = Flask(__name__, static_folder=str(FRONTEND_DIST), static_url_path="")
 exchange = Exchange("Simplified Exchange")
 
 
@@ -41,11 +45,6 @@ def _serialize_trade(trade) -> Dict[str, Any]:
         "quantity": trade.quantity,
         "timestamp": trade.timestamp.isoformat(),
     }
-
-
-@app.route("/")
-def index():
-    return send_from_directory(app.static_folder, "index.html")
 
 
 @app.get("/api/snapshot")
@@ -166,6 +165,22 @@ def cancel_order(order_id: str):
     if not cancelled:
         return _error("Order not found or already filled", status=404)
     return jsonify({"message": "Order cancelled"})
+
+
+@app.route("/", defaults={"path": ""})
+@app.route("/<path:path>")
+def serve_frontend(path: str):
+    if path.startswith("api/"):
+        abort(404)
+    if not FRONTEND_DIST.exists():
+        return (
+            "Frontend build not found. Run `npm install && npm run build` inside the frontend/ directory.",
+            501,
+        )
+    target = FRONTEND_DIST / path
+    if path and target.exists():
+        return send_from_directory(app.static_folder, path)
+    return send_from_directory(app.static_folder, "index.html")
 
 
 if __name__ == "__main__":

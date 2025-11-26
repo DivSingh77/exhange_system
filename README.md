@@ -21,7 +21,7 @@ accounting—happens locally.
 .
 ├── app.py                    # Example workflow / quick demo
 ├── server.py                 # Flask server that powers the web UI
-├── frontend/                 # Static UI assets
+├── frontend/                 # React + Vite frontend
 ├── exchange_system/
 │   ├── __init__.py
 │   ├── entities.py           # Core dataclasses & enums
@@ -47,22 +47,40 @@ prints the resulting trades and account balances.
 python -m unittest discover -s tests
 ```
 
-## Web UI
+## Web UI (React)
 
-1. Install dependencies:
+Install backend + frontend dependencies:
 
-   ```bash
-   pip install -r requirements.txt
-   ```
+```bash
+pip install -r requirements.txt
+cd frontend
+npm install
+```
 
-2. Start the server (serves both the API and static UI):
+### Local development
 
-   ```bash
-   python server.py
-   ```
+Run Flask for the API:
 
-3. Open [http://127.0.0.1:5000](http://127.0.0.1:5000) in your browser.
+```bash
+python server.py
+```
 
-The UI lets you register users, add instruments, deposit cash or inventory,
-place/cancel orders, and watch accounts, trades, and order books update live.
+In another terminal run the React dev server (comes with an `/api` proxy to Flask):
+
+```bash
+cd frontend
+npm run dev
+```
+
+Open the printed Vite URL (usually `http://127.0.0.1:5173`) to interact with the live dashboard.
+
+### Production build
+
+```bash
+cd frontend
+npm run build
+```
+
+This produces static assets in `frontend/dist`. `server.py` automatically serves that build at
+`http://127.0.0.1:5000`, so you only need to run `python server.py` to get both the API and the UI.
 
